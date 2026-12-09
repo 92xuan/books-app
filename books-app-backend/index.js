@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const morgan = require('morgan')
+const cors = require('cors')
 const { buildSchema } = require('graphql');
 const { createHandler } = require('graphql-http/lib/use/express');
 
@@ -12,6 +13,7 @@ const HEADERS = {
 const app = express()
 
 app.use(morgan('tiny'))
+app.use(cors({ origin: 'http://localhost:5173' }))
 
 const schema = buildSchema(`
   type User {
@@ -74,22 +76,25 @@ app.get('/api/hardcover-user-info', async (req, res, next) => {
     }
 })
 
-app.get('/api/search/authors/:author', async (req, res, next) => {
-    const { author } = req.params;
+app.get('/api/search/:searchTerms', async (req, res, next) => {
+    const { searchTerms } = req.params;
 
     const query = `
-        query SearchByAuthor($author: String!) {
+        query SearchBookAuthorSeries($searchTerms: String!) {
             search(
-                query: $author, 
-                query_type: "Author", 
-                per_page: 100, 
+                query: $searchTerms, 
+                query_type: "Book", 
+                fields: "title, author_names, series_names"
+                weights: "5, 3, 3"
+                typos: "2, 2, 2"
+                per_page: 5, 
                 page: 1
             ) {
                 results
             }
         }`
     
-    const variables = { author }
+    const variables = { searchTerms }
 
     try {
         const response = await fetch('https://api.hardcover.app/v1/graphql', {
@@ -112,12 +117,12 @@ app.get('/api/search/authors/:author', async (req, res, next) => {
             throw error;
         }
 
-        const authorResults = result.data.search.results.hits
-        res.json(authorResults)
+        const searchResults = result.data.search.results
+        res.json(searchResults)
     } catch (error) {next(error)}
 })
 
-const errorHandler = (error, req, res) => {
+const errorHandler = (error, req, res, next) => {
     console.error(error.message)
 
     res.status(500).json({ error: 'internal server error'})
