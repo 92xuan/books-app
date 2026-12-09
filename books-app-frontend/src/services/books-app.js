@@ -9,8 +9,8 @@ const getUserInfo = async () => {
     })
 }
 
-const searchForBook = async (searchTerms) => {
-    const request = axios.get(`${baseurl}/search/${searchTerms}`)
+const searchForBook = async (searchType, searchTerms) => {
+    const request = axios.get(`${baseurl}/search/${searchType}/${searchTerms}`)
     return request.then(response => {
         console.log('search results', response.data)
         return response.data

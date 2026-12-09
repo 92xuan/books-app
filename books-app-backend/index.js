@@ -76,25 +76,25 @@ app.get('/api/hardcover-user-info', async (req, res, next) => {
     }
 })
 
-app.get('/api/search/:searchTerms', async (req, res, next) => {
-    const { searchTerms } = req.params;
+app.get('/api/search/:searchType/:searchTerms', async (req, res, next) => {
+    const { searchType, searchTerms } = req.params;
 
     const query = `
-        query SearchBookAuthorSeries($searchTerms: String!) {
+        query bookSearch($searchType: String!, $searchTerms: String!) {
             search(
-                query: $searchTerms, 
+                query: $searchTerms,
                 query_type: "Book", 
-                fields: "title, author_names, series_names"
-                weights: "5, 3, 3"
-                typos: "2, 2, 2"
+                fields: $searchType, 
+                weights: "5", 
+                typos: "2",
                 per_page: 5, 
-                page: 1
+                page: 1,
             ) {
                 results
             }
         }`
     
-    const variables = { searchTerms }
+    const variables = { searchType, searchTerms }
 
     try {
         const response = await fetch('https://api.hardcover.app/v1/graphql', {
@@ -124,8 +124,8 @@ app.get('/api/search/:searchTerms', async (req, res, next) => {
 
 const errorHandler = (error, req, res, next) => {
     console.error(error.message)
-
-    res.status(500).json({ error: 'internal server error'})
+    const status = error.status || 500
+    res.status(status).json({ error: error.message || 'internal server error'})
 }
 
 app.use(errorHandler)
