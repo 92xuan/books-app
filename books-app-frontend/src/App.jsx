@@ -1,52 +1,90 @@
 import { useState, useEffect } from 'react'
 import './App.css'
-import SearchBar from './components/SearchBar'
+import SearchForm from './components/SearchForm'
+import SearchResultsDisplay from './components/SearchResultsDisplay'
 import BooksAppService from './services/books-app'
+import Notifications from './components/Notifications'
 
 function App() {
   const [user, setUser] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
-  const [searchResults, setSearchResults] = useState({})
   const [searchType, setSearchType] = useState('title')
+  const [searchResults, setSearchResults] = useState({})
+  const [searchPage, setSearchPage] = useState(1)
+  const [notifications, setNotifications] = useState('')
+
+  const notificationDuration = 5000
+  const resultsPerPage = 5
 
   useEffect(() => {
     BooksAppService
       .getUserInfo()
       .then(user => setUser ([user.id, user.username]))
   }, [])
+
+  const nextPage = () => setSearchPage(searchPage + 1)
+  const prevPage = () => setSearchPage(searchPage - 1)
+
+  const displayNotification = (message) => {
+    setNotifications(message)
+    setTimeout(() => setNotifications(null), notificationDuration)
+  }
   
   const handleSearchForBook = () => {
     BooksAppService
       .searchForBook(searchType, searchTerm)
-      .then(response => setSearchResults(response))
+      .then(response => {
+        setSearchResults(response)
+        setSearchPage(1)
+      })
   }
 
-  // console.log('search term', searchTerm)
-  // console.log('search results', searchResults)
-  console.log('search type:', searchType)
+  const resetSearch = () => {
+    setSearchTerm('')
+    setSearchResults({})
+    setSearchPage(1)
+  }
 
   return (
     <>
-    <h1>Books Wrapped</h1>
-    <h3>Documenting and Celebrating Your Reads!</h3>
-    <div>User: {user}</div>
-    <SearchBar
-      handleSearchTermUpdate={setSearchTerm}
-      handleSearchTypeUpdate={setSearchType}
-      handleSearchForBook={handleSearchForBook}></SearchBar>
-    
-    {Object.keys(searchResults).length > 0 && (
-      <div>
-      <div>Search Results:</div>
-      <ul>
-        {searchResults.hits.slice(0, 5)
-          .map((book, index) => (
-            <li key={index}>{book.document.title}</li>
-          ))}
-      </ul>
+      <h1>Books Wrapped</h1>
+      <h3>Documenting and Celebrating Your Reads!</h3>
+      <div>User: {user}</div>
+      <Notifications message={notifications}/>
+
+      <div className='body-container'>
+
+        <div className='sub-body-container'>
+
+          <h3>My Books</h3>
+
+        </div>
+
+        <div className='sub-body-container'>
+
+          <h3>Search</h3>
+
+          <SearchForm
+          searchTerm={searchTerm}
+          searchType={searchType}
+          searchResults={searchResults}
+          handleSearchTermUpdate={setSearchTerm}
+          handleSearchTypeUpdate={setSearchType}
+          handleSearchForBook={handleSearchForBook}
+          displayNotification={displayNotification}
+          resetSearch={resetSearch}></SearchForm>
+
+          <SearchResultsDisplay
+          searchResults={searchResults}
+          searchPage={searchPage}
+          resultsPerPage={resultsPerPage}
+          prevPage={prevPage}
+          nextPage={nextPage}></SearchResultsDisplay>
+        
+        </div>
+
       </div>
-    )}
-    
+      
 
     </>
   )

@@ -87,7 +87,7 @@ app.get('/api/search/:searchType/:searchTerms', async (req, res, next) => {
                 fields: $searchType, 
                 weights: "5", 
                 typos: "2",
-                per_page: 5, 
+                per_page: 1000, 
                 page: 1,
             ) {
                 results
